@@ -340,6 +340,16 @@
                 <p class="text-slate-600 text-sm mt-3 flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-brandTeal"></i><span data-i18n="trainingFreeNote">All learning opportunities are offered at no cost to eligible participants.</span></p>
             </div>
 
+            <div class="mb-6 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-layer-group text-brandTeal"></i>
+                    <span data-i18n="filterByTrainingType">Filter by training type</span>
+                </label>
+                <div class="flex flex-wrap gap-1.5 mt-2" id="trainingCategoryFilterContainer">
+                    <!-- Training filters injected by JS -->
+                </div>
+            </div>
+
             <div class="space-y-4" id="trainingGrid">
                 <!-- Sessions injected dynamically -->
             </div>
@@ -2476,22 +2486,6 @@
             {
                 category: 'live',
                 year: '2026',
-                day: '16–19',
-                dayFr: '16–19',
-                month: 'NOV',
-                monthFr: 'NOV',
-                title: 'Part 1: Mastering cognitive processing therapy for posttraumatic stress disorder (English) — 2026',
-                titleFr: 'Partie 1 : Maîtriser la thérapie du processus cognitif pour le trouble de stress post-traumatique (anglais) — 2026',
-                meta: 'Workshop · Online · For service providers',
-                metaFr: 'Atelier · Participation virtuelle · Pour les fournisseurs de services',
-                desc: `A two-part, advanced training on cognitive processing therapy (CPT) for posttraumatic stress disorder (PTSD) for licensed/registered service providers working in mental health who care for Veterans and Veteran Families in Canada.`,
-                descFr: `Formation avancée en deux parties sur la thérapie du processus cognitif (TPC) pour le trouble de stress post-traumatique (TSPT) aux fournisseurs de services agréés ou autorisés qui travaillent en santé mentale, et qui s'occupent des vétérans et de leur famille au Canada.`,
-                url: 'https://atlasveterans.ca/community/training/part-1-mastering-cognitive-processing-therapy-for-posttraumatic-stress-disorder-english-2026/',
-                urlFr: 'https://atlasveterans.ca/fr/communaute/formation/partie-1-maitriser-la-therapie-du-processus-cognitif-pour-le-trouble-de-stress-post-traumatique-anglais-2026/'
-            },
-            {
-                category: 'live',
-                year: '2026',
                 day: '1',
                 dayFr: '1',
                 month: 'DEC',
@@ -2500,9 +2494,9 @@
                 titleFr: 'Partie 2 : Consultation de groupe en thérapie du processus cognitif pour le TSPT (anglais) — 2026',
                 meta: 'Group consultation · Online · For service providers',
                 metaFr: 'Consultation de groupe · Participation virtuelle · Pour les fournisseurs de services',
-                desc: `A two-part training on cognitive processing therapy (CPT) for posttraumatic stress disorder (PTSD) for licensed/registered service providers working in mental health who care for Veterans and Veteran Families in Canada.`,
-                descFr: `Formation en deux parties sur la thérapie du processus cognitif (TPC) pour le trouble de stress post-traumatique (TSPT) aux fournisseurs de services canadiens agréés ou autorisés (ainsi qu'à leurs stagiaires) qui travaillent en santé mentale, et qui s'occupent des vétérans et de leur famille.`,
-                url: 'https://atlasveterans.ca/community/training/part-2-group-consultation-in-cognitive-processing-therapy-for-ptsd-english-2026/',
+                desc: `The second part of an advanced two-part training on cognitive processing therapy (CPT) for posttraumatic stress disorder (PTSD), offering 20 weeks of group consultation for licensed/registered service providers working in mental health who care for Veterans and Veteran Families in Canada.`,
+                descFr: `La deuxième partie d'une formation avancée en deux parties sur la thérapie du processus cognitif (TPC) pour le trouble de stress post-traumatique (TSPT), offerte sous forme de 20 semaines de consultation de groupe aux fournisseurs de services agréés ou autorisés qui travaillent en santé mentale auprès des vétérans et de leur famille au Canada.`,
+                url: 'https://atlasveterans.ca/community/training/part-2-group-consultation-in-advanced-cognitive-processing-therapy-for-ptsd-english-2026/',
                 urlFr: 'https://atlasveterans.ca/fr/communaute/formation/partie-2-consultation-de-groupe-en-therapie-du-processus-cognitif-pour-le-tspt-anglais-2026/'
             },
             {
@@ -2530,8 +2524,8 @@
                 monthFr: 'MAR',
                 title: 'Part 2: Group consultation in prolonged exposure therapy for PTSD (English) — 2027',
                 titleFr: "Partie 2 – Consultations de groupe sur la thérapie d'exposition prolongée pour le TSPT (anglais) – 2027",
-                meta: 'Group consultation · Online',
-                metaFr: 'Consultation en groupe · Participation virtuelle',
+                meta: 'Group consultation · Online · For service providers',
+                metaFr: 'Consultation en groupe · Participation virtuelle · Pour les fournisseurs de services',
                 desc: `Weekly group consultation sessions following the workshop portion of the two-part training on prolonged exposure (PE) therapy for posttraumatic stress disorder (PTSD). To be eligible, participants must complete the four-day workshop on PE for PTSD.`,
                 descFr: `Séances de consultation de groupe hebdomadaires qui suivent la partie « atelier » de la formation en deux parties sur la thérapie d'exposition prolongée pour le trouble de stress post-traumatique (TSPT). Pour être admissibles, les participants doivent suivre l'atelier de quatre jours sur la thérapie d'exposition prolongée pour le TSPT.`,
                 url: 'https://atlasveterans.ca/community/training/part-2-group-consultation-in-prolonged-exposure-therapy-for-ptsd-english-2027/',
@@ -2617,24 +2611,25 @@
                 url: 'https://atlasveterans.ca/community/training/evidence-based-therapy-for-veterans-and-families-community-of-practice/',
                 urlFr: 'https://atlasveterans.ca/fr/communaute/formation/communaute-de-pratique-sur-les-therapies-fondees-sur-des-donnees-probantes-pour-les-veterans-et-leur-famille/'
             },
+            {
+                category: 'connect',
+                year: '',
+                day: '',
+                dayFr: '',
+                month: 'Ongoing',
+                monthFr: 'En continu',
+                title: 'Consultations for clinicians',
+                titleFr: 'Consultations pour les cliniciens',
+                meta: 'Individual consultation · Online · For service providers',
+                metaFr: 'Consultation individuelle · En ligne · Pour les fournisseurs de services',
+                desc: `A pilot program providing mental health clinicians with free one-to-one expert guidance on issues that may arise when supporting and treating Canadian Armed Forces and RCMP Veterans and their Families.`,
+                descFr: `Programme pilote offrant gratuitement aux cliniciens en santé mentale des conseils personnalisés prodigués par des experts sur les enjeux liés au soutien et au traitement des vétérans des Forces armées canadiennes et de la GRC et de leur famille.`,
+                url: 'https://atlasveterans.ca/community/training/consultations-for-clinicians/',
+                urlFr: 'https://atlasveterans.ca/fr/communaute/formation/consultations-pour-les-cliniciens/'
+            },
         ];
 
 const EVENTS_DATA = [
-            {
-                year: '2026',
-                day: '19–21',
-                dayFr: '19–21',
-                month: 'OCT',
-                monthFr: 'OCT',
-                title: 'CIMVHR Forum 2026',
-                titleFr: 'Forum ICRSMV 2026',
-                location: 'Halifax, Nova Scotia',
-                locationFr: 'Halifax (Nouvelle-Écosse)',
-                desc: `Atlas is participating in this international forum of the Canadian Institute for Military and Veteran Health Research — sharing research, building partnerships, and advancing lived expertise. Visit our booth and presentations.`,
-                descFr: `L'Institut Atlas participera à ce forum international de l'Institut canadien de recherche sur la santé des militaires et des vétérans — partage de la recherche, création de partenariats et promotion de l'expérience vécue. Visitez notre kiosque et nos présentations.`,
-                url: 'https://atlasveterans.ca/community/events/cimvhr-forum-2026/',
-                urlFr: 'https://atlasveterans.ca/fr/communaute/evenements/forum-icrsmv-2026/'
-            },
             {
                 year: '2027',
                 day: '28–29',
@@ -2645,8 +2640,8 @@ const EVENTS_DATA = [
                 titleFr: 'Sommet pour les familles de vétérans 2027',
                 location: 'Virtual · Free',
                 locationFr: 'Virtuel · Gratuit',
-                desc: `A free two-day virtual event on Veteran Family mental health and well-being. Explore topics such as navigating conflict, compassion fatigue and moral injury — and discover hope and healing with a community that truly understands.`,
-                descFr: `Un événement virtuel gratuit de deux jours sur la santé mentale et le bien-être des familles de vétérans. Explorez des thèmes comme la gestion des conflits, l'usure de la compassion et les préjudices moraux — et découvrez l'espoir et la guérison avec une communauté qui vous comprend véritablement.`,
+                desc: `This year, join us to explore topics including overcoming grief and the act of self-love, mental health and brain fog, substance use and discovering hope and healing within a community that truly understands — because they've lived it too.`,
+                descFr: `Cette année, rejoignez-nous pour explorer des thèmes tels que le deuil et l'amour-propre, la santé mentale et le brouillard cérébral, la consommation de substances psychoactives, ainsi que la découverte de l'espoir et de la guérison au sein d'une communauté qui comprend véritablement ces difficultés, car elle les a elle-même vécues.`,
                 url: 'https://atlasveterans.ca/community/events/veteran-family-summit-2027/',
                 urlFr: 'https://atlasveterans.ca/fr/communaute/evenements/sommet-pour-les-familles-de-veterans-2027/'
             }
@@ -2725,13 +2720,15 @@ const EVENTS_DATA = [
                 successTitle: 'Resources sent!',
                 trainingTitle: 'Learning opportunities',
                 trainingSub: 'Live, self-paced and connection-based learning for Veterans, Families, and the service providers who work with them.',
-                trainingFreeNote: 'All Atlas learning opportunities are free to eligible participants.',
+                trainingFreeNote: 'All learning opportunities are offered at no cost to eligible participants.',
+                filterByTrainingType: 'Filter by training type',
+                trainingFilterAll: 'All training',
                 trainingButton: 'View details',
                 trainingTagLive: 'Live training',
                 trainingTagSelf: 'Self-paced training',
                 trainingTagConnect: 'Learn through connection',
                 eventsTitle: 'Upcoming events',
-                eventsSub: "The Atlas Institute regularly presents events such as webinars and symposia. Visit often to see what's coming up.",
+                eventsSub: "The Atlas Institute regularly presents events such as webinars and symposia. Visit this page often to see what's coming up.",
                 eventsButton: 'View details',
                 subscribeTitle: 'Stay connected',
                 subscribeSub: 'Subscribe to receive the latest updates on research findings, mental health toolkits, and upcoming webinars from the Atlas Institute.',
@@ -2816,13 +2813,15 @@ const EVENTS_DATA = [
                 successTitle: 'Ressources envoyées !',
                 trainingTitle: "Possibilités d'apprentissage",
                 trainingSub: "Apprentissage en direct, autonome et mutuel pour les vétérans, leur famille et les fournisseurs de services qui travaillent avec eux.",
-                trainingFreeNote: "Toutes les possibilités d'apprentissage de l'Institut Atlas sont offertes gratuitement aux participants admissibles.",
+                trainingFreeNote: "Les possibilités d'apprentissage sont toutes offertes gratuitement aux participants admissibles.",
+                filterByTrainingType: 'Filtrer par type de formation',
+                trainingFilterAll: 'Toutes les formations',
                 trainingButton: 'Voir les détails',
                 trainingTagLive: 'Formation en direct',
                 trainingTagSelf: 'Formation autonome autorythmée',
                 trainingTagConnect: 'Apprentissage mutuel',
                 eventsTitle: 'Événements à venir',
-                eventsSub: "L'Institut Atlas présente régulièrement des événements comme des webinaires et des symposiums. Revenez souvent pour connaître ce qui s'en vient.",
+                eventsSub: "L'Institut Atlas présente régulièrement des événements comme des webinaires et des symposiums. Visitez souvent cette page pour voir ce qui s'en vient.",
                 eventsButton: 'Voir les détails',
                 subscribeTitle: 'Restez connecté',
                 subscribeSub: 'Abonnez-vous pour recevoir les dernières recherches et publications de l’Institut Atlas.',
@@ -2869,6 +2868,7 @@ const EVENTS_DATA = [
         // App State
         let currentLang = 'en';
         let selectedFormat = 'All';
+        let selectedTrainingCategory = 'all';
         let selectedTopic = null;
         let selectedAudience = null;
         let searchQuery = '';
@@ -2990,6 +2990,7 @@ const EVENTS_DATA = [
             renderTopicPills();
             renderAudiencePills();
             renderResources();
+            renderTrainingFilterTabs();
             renderTraining();
             renderEvents();
             updateUIStrings();
@@ -3122,6 +3123,7 @@ const EVENTS_DATA = [
             renderTopicPills();
             renderAudiencePills();
             renderResources();
+            renderTrainingFilterTabs();
             renderTraining();
             renderEvents();
         }
@@ -3219,6 +3221,34 @@ const EVENTS_DATA = [
                 catContainer.appendChild(btn);
             });
             applyTypesExpandedState();
+        }
+
+        function renderTrainingFilterTabs() {
+            const container = document.getElementById('trainingCategoryFilterContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            const T = currentLang === 'fr' ? TRANSLATIONS.fr : TRANSLATIONS.en;
+            const options = [
+                { value: 'all', label: T.trainingFilterAll },
+                { value: 'live', label: T.trainingTagLive },
+                { value: 'self', label: T.trainingTagSelf },
+                { value: 'connect', label: T.trainingTagConnect }
+            ];
+            options.forEach(option => {
+                const isSelected = selectedTrainingCategory === option.value;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition touch-action-btn ${
+                    isSelected ? 'bg-brandNavy text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`;
+                btn.innerText = option.label;
+                btn.onclick = () => {
+                    selectedTrainingCategory = option.value;
+                    renderTrainingFilterTabs();
+                    renderTraining();
+                };
+                container.appendChild(btn);
+            });
         }
 
         function applyTypesExpandedState() {
@@ -3844,6 +3874,7 @@ const EVENTS_DATA = [
             hideIdleWarning();
             selectedResourceIds.clear();
             selectedFormat = 'All';
+            selectedTrainingCategory = 'all';
             selectedTopic = null;
             selectedAudience = null;
             searchQuery = '';
@@ -3858,6 +3889,8 @@ const EVENTS_DATA = [
             renderTopicPills();
             renderAudiencePills();
             renderResources();
+            renderTrainingFilterTabs();
+            renderTraining();
             updateSelectionBar();
             // Full reset for the next visitor: back to Step 1 (language
             // selector), not Step 2. goHome() stays on Step 2 (section chooser).
@@ -3910,8 +3943,13 @@ const EVENTS_DATA = [
             const fr = currentLang === 'fr';
             const T = fr ? TRANSLATIONS.fr : TRANSLATIONS.en;
             const tagKey = { live: 'trainingTagLive', self: 'trainingTagSelf', connect: 'trainingTagConnect' };
+            const visibleTraining = TRAINING_DATA.filter(t => {
+                if (selectedTrainingCategory === 'all') return true;
+                const categories = Array.isArray(t.category) ? t.category : [t.category];
+                return categories.includes(selectedTrainingCategory);
+            });
             container.innerHTML = '';
-            TRAINING_DATA.forEach(t => {
+            visibleTraining.forEach(t => {
                 const categories = Array.isArray(t.category) ? t.category : [t.category];
                 const tagsHtml = categories.map(cat => `
                     <span class="inline-block bg-amber-50 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-md border border-amber-200 uppercase tracking-wide mb-1.5">${T[tagKey[cat]]}</span>

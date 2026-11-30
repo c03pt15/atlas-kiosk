@@ -6,6 +6,18 @@ Training and events data live in `index.html` inside `<script>` tags. Each item 
 
 ---
 
+## Repeatable update workflow
+
+For a full EN/FR refresh, use the `update-events-training` skill. It can be triggered by saying "update events training" or by running:
+
+```
+/update-events-training
+```
+
+The skill documents the current source pages, the Ajax Load More workaround for the Training page, the EN-to-FR `hreflang` matching rule, expiry rules, and the verification checklist. The manual field reference below remains the source of truth for each object's shape.
+
+---
+
 ## 1. Training (`TRAINING_DATA` array)
 
 Located at `const TRAINING_DATA = [` (search for it in `index.html`).
