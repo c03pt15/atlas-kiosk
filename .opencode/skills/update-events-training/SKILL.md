@@ -23,7 +23,9 @@ Do not rewrite anything that is already present.
   an old slug. Skip it.
 - Never remove items automatically. Report removal candidates and wait for the
   user to ask.
-- Do not add "Call for applications" notices as cards.
+- "Call for applications" notices are valid training cards when they are current.
+  Add them like any other listing item when their end date is today or later.
+  Skip only expired ones (ENDS before today).
 - Preserve unrelated user changes in the working tree.
 
 ## Quick snapshot first
@@ -45,6 +47,11 @@ prints:
 - same-item/different-URL matches, which need no action by default
 - HTTP status for every saved URL when `-VerifyUrls` is supplied
 - source fetch failures
+
+The training listing loads its cards with Ajax, so the script briefly renders
+that page with a local Chrome or Edge (whichever it finds) to read the card
+blurbs. If no browser is found, or if you pass `-SkipBrowser`, it prints the
+detail-page fields only and marks `CARD_PREVIEW` as not found.
 
 Use the snapshot as the report. It fetches only missing-item detail pages and
 prints the fields needed to add them; do not open other Atlas detail pages.
@@ -95,9 +102,18 @@ sitemaps instead.
 These are candidates to add. The "Missing from kiosk - ... details" bucket
 already contains, for each candidate:
 
-- canonical EN URL, French URL, EN/FR titles, dates, meta lines and summaries
+- canonical EN URL, French URL, EN/FR titles, dates, meta lines and card previews
+- `CARD_PREVIEW` / `FR_CARD_PREVIEW` are the exact blurbs shown on the listing
+  cards on `/community/training/` and `/community/events/`. This is the text to
+  copy into `desc` / `descFr`.
+- `DETAIL_SUMMARY` / `DETAIL_ABOUT` are context from the detail page. Never use
+  them as the card description.
 - `ENDS: yyyy-mm-dd [EXPIRED|ACTIVE|ONGOING|NO_DATE]`
 - `TYPE`, `MODE`, and `AUDIENCE`
+
+If `CARD_PREVIEW` says "(not found - copy the blurb shown on the listing card)",
+open the listing page in a browser and copy the blurb under that item's title.
+Do not substitute the detail-page copy.
 
 Use these fields instead of re-opening the detail pages. The French URL comes
 from `<link rel="alternate" ... hreflang="fr">`; if that head link is absent,
@@ -138,7 +154,18 @@ not "fix" old slugs unless the user explicitly asks.
   date.
 - Keep both languages complete. Every new object needs `titleFr`, `metaFr`,
   `descFr`, and `urlFr`.
-- Keep summaries concise (1-2 sentences), not full webpage copy.
+- Copy `desc` and `descFr` word for word from the listing card blurb. Do not
+  paraphrase, shorten, summarize, or write your own sentences.
+  - The blurb is the short paragraph under the title on the EN/FR training or
+    events listing page. The snapshot prints it as `CARD_PREVIEW` /
+    `FR_CARD_PREVIEW`.
+  - Do not use the detail page's `Overview` / `Aperçu`, `About this course`, or
+    speaker/agenda text for the card.
+  - Keep the blurb's wording exactly, including any typo the site itself has.
+  - If the listing card shows a closing "Continue reading..." sentence, keep it.
+- The card blurb is normally a single short paragraph. Store it in a backtick
+  template literal. Preserve `\n` only if the blurb itself has more than one
+  paragraph. Cards render the full text, so there is no length limit.
 
 ## Verification
 
@@ -157,9 +184,10 @@ Run the snapshot with `-VerifyUrls` to check every saved URL at once.
 Also confirm:
 
 - no past dated items were added
-- no "Call for applications" notices were added
+- no expired "Call for applications" notices were added
 - every new object has all `*Fr` counterparts
 - every URL in `url` and `urlFr` returns HTTP 200
+- `desc` and `descFr` match the listing card blurbs word for word
 - both tabs still render in EN and FR
 
 ## Object templates
@@ -178,8 +206,8 @@ Training:
     titleFr: 'Titre français',
     meta: 'Type · Online · Audience',
     metaFr: 'Type · Participation virtuelle · Public',
-    desc: `Short English summary.`,
-    descFr: `Court résumé en français.`,
+    desc: `Listing card blurb, copied word for word.`,
+    descFr: `Texte de la carte, copié mot pour mot.`,
     url: 'https://atlasveterans.ca/community/training/.../',
     urlFr: 'https://atlasveterans.ca/fr/communaute/formation/.../'
 }
@@ -198,8 +226,8 @@ Events:
     titleFr: 'Titre français',
     location: 'Virtual · Free',
     locationFr: 'Virtuel · Gratuit',
-    desc: `Short English summary.`,
-    descFr: `Court résumé en français.`,
+    desc: `Event listing card blurb, copied word for word.`,
+    descFr: `Texte de la carte de l'événement, copié mot pour mot.`,
     url: 'https://atlasveterans.ca/community/events/.../',
     urlFr: 'https://atlasveterans.ca/fr/communaute/evenements/.../'
 }

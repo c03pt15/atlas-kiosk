@@ -1,6 +1,7 @@
 param(
     [string]$KioskPath = "index.html",
-    [switch]$VerifyUrls
+    [switch]$VerifyUrls,
+    [switch]$SkipBrowser
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -142,6 +143,38 @@ function Fetch-Text {
     }
 }
 
+function Find-Browser {
+    $candidates = @(
+        (Join-Path $env:ProgramFiles "Google\Chrome\Application\chrome.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Google\Chrome\Application\chrome.exe"),
+        (Join-Path $env:ProgramFiles "Microsoft\Edge\Application\msedge.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Microsoft\Edge\Application\msedge.exe")
+    )
+    foreach ($path in $candidates) {
+        if ($path -and (Test-Path -LiteralPath $path)) { return $path }
+    }
+    return ""
+}
+
+function Get-RenderedHtml {
+    param([string]$Url, [string]$BrowserPath)
+    if (-not $BrowserPath) { return "" }
+    $previous = [Console]::OutputEncoding
+    $profile = Join-Path $env:TEMP ("kiosk-alm-" + [guid]::NewGuid().ToString("N"))
+    try {
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+        $html = & $BrowserPath --headless=new --disable-gpu "--user-data-dir=$profile" --virtual-time-budget=15000 --dump-dom $Url 2>$null | Out-String
+        return $html
+    }
+    catch {
+        return ""
+    }
+    finally {
+        [Console]::OutputEncoding = $previous
+        Remove-Item -LiteralPath $profile -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Test-Url {
     param([string]$Url)
     try {
@@ -183,13 +216,11 @@ function Get-LinkMap {
         else {
             if ($normalized -notmatch "atlasveterans\.ca/(community/events|fr/communaute/evenements)/[^/]+") { continue }
         }
-        if ($normalized -match "/(live-training|self-paced-training|learn-through-connection)$") { continue }
-        if ($normalized -match "call-for-applications?|appel-de-candidatures?") { continue }
+         if ($normalized -match "/(live-training|self-paced-training|learn-through-connection)$") { continue }
         $label = [regex]::Replace($match.Groups[2].Value, "<[^>]+>", " ")
         $label = [System.Net.WebUtility]::HtmlDecode($label)
         $label = [regex]::Replace($label, "\s+", " ").Trim()
-        if ($label -match "call for applications?|appel de candidatures?") { continue }
-        if ($label -match "^(more info|more information|learn more|details|view details|register|sign up|voir les d.*tails|plus d'information|en savoir plus|s'inscrire|inscription)\.?$") {
+        if ($label -match "^(more info|more information|learn more|see details|details|view details|register|sign up|voir les d.*tails|plus d'information|en savoir plus|s'inscrire|inscription)\.?$") {
             $label = Title-From-Url $normalized
         }
         if (-not $label) { $label = Title-From-Url $normalized }
@@ -230,6 +261,14 @@ function Get-HtmlGroup {
     $match = [regex]::Match($Html, $Pattern, $options)
     if (-not $match.Success) { return "" }
     return Strip-Html $match.Groups[1].Value
+}
+
+function Get-RawGroup {
+    param([string]$Html, [string]$Pattern)
+    $options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::Singleline
+    $match = [regex]::Match($Html, $Pattern, $options)
+    if (-not $match.Success) { return "" }
+    return $match.Groups[1].Value
 }
 
 function Get-AttrValue {
@@ -322,21 +361,75 @@ function Get-AudienceFromText {
     return ""
 }
 
+function Convert-OverviewHtml {
+    param([string]$Html)
+    if (-not $Html) { return "" }
+    $text = $Html
+    $text = [regex]::Replace($text, '(?i)<br\s*/?>', "`n")
+    $text = [regex]::Replace($text, '(?i)</p\s*>', "`n")
+    $text = [regex]::Replace($text, '(?i)<li[^>]*>', "- ")
+    $text = [regex]::Replace($text, '(?i)</li\s*>', "`n")
+    $text = [regex]::Replace($text, '(?i)<[^>]+>', '')
+    $text = [System.Net.WebUtility]::HtmlDecode($text)
+    $text = [regex]::Replace($text, '[ \t]+', ' ')
+    $text = [regex]::Replace($text, '(\r?\n\s*){2,}', "`n")
+    return $text.Trim()
+}
+
+function Get-CardPreviews {
+    param([string]$Html, [string]$Kind)
+    $previews = @{}
+    if (-not $Html) { return $previews }
+    $class = "workshops"
+    $path = "(community/training|fr/communaute/formation)"
+    if ($Kind -eq "events") {
+        $class = "events"
+        $path = "(community/events|fr/communaute/evenements)"
+    }
+    $splitter = '(?is)<div class="contentBlock contentBlock--' + $class + '"'
+    $parts = [regex]::Split($Html, $splitter)
+    for ($i = 1; $i -lt $parts.Length; $i++) {
+        $block = $parts[$i]
+        $url = Get-AttrValue $block ('href="([^"]*' + $path + '/[^"]+)"')
+        if (-not $url) { continue }
+        $previewHtml = Get-RawGroup $block '<div class="p--small element--fullWidthText"[^>]*>(.*?)</div>'
+        $preview = Convert-OverviewHtml $previewHtml
+        if ($preview) { $previews[(Normalize-Url $url)] = $preview }
+    }
+    return $previews
+}
+
+function Get-SectionFromHtml {
+    param([string]$Html, [string]$Id)
+    $pattern = '(?is)<h2[^>]*id="' + [regex]::Escape($Id) + '"[^>]*>.*?</h2>(.*?)</div>\s*</div>'
+    $match = [regex]::Match($Html, $pattern)
+    if (-not $match.Success) { return "" }
+    return Convert-OverviewHtml $match.Groups[1].Value
+}
+
+function Get-FirstTextColumn {
+    param([string]$Html)
+    $match = [regex]::Match($Html, '(?is)<div class="wpb_text_column[^"]*"[^>]*>\s*<div class="wpb_wrapper">(.*?)</div>\s*</div>')
+    if (-not $match.Success) { return "" }
+    return Convert-OverviewHtml $match.Groups[1].Value
+}
+
 function Get-SummaryFromHtml {
     param([string]$Html)
-    $summary = Get-HtmlGroup $Html '(?:Overview|Aper.u|Vue d.ensemble|Survol)</h2>\s*<p>(.*?)</p>'
-    if (-not $summary) {
-        $summary = Get-HtmlGroup $Html '<h1[^>]*pageTitle[^>]*>.*?</h1>\s*<p[^>]*>(.*?)</p>'
-    }
-    if (-not $summary) { return "" }
-    $sentence = [regex]::Match($summary, '^(.*?[.!?])(?:\s|$)')
-    if ($sentence.Success) { $summary = $sentence.Groups[1].Value }
-    if ($summary.Length -gt 260) { $summary = $summary.Substring(0, 260).TrimEnd() + "..." }
+    $summary = Get-SectionFromHtml $Html "overview"
+    if (-not $summary) { $summary = Get-SectionFromHtml $Html "about" }
+    if (-not $summary) { $summary = Get-FirstTextColumn $Html }
     return $summary
 }
 
+function Get-AboutFromHtml {
+    param([string]$Html)
+    if (-not (Get-SectionFromHtml $Html "overview")) { return "" }
+    return Get-SectionFromHtml $Html "about"
+}
+
 function Get-DetailRecord {
-    param([string]$Url)
+    param([string]$Url, [string]$Preview = "", [string]$FrenchPreview = "")
     $result = Fetch-Text $Url
     if (-not $result.Ok) {
         return [pscustomobject]@{ FetchError = ($Url + " - " + $result.Error) }
@@ -365,10 +458,12 @@ function Get-DetailRecord {
     $mode = Get-ModeFromMeta $MetaItems
     $audience = Get-AudienceFromText $MetaItems (($MetaItems -join " ") + " " + $overview)
     $summary = Get-SummaryFromHtml $Html
+    $about = Get-AboutFromHtml $Html
     $frTitle = ""
     $frDate = ""
     $frMeta = ""
     $frSummary = ""
+    $frAbout = ""
     $frError = ""
     if ($frenchUrl) {
         $frResult = Fetch-Text $frenchUrl
@@ -378,6 +473,7 @@ function Get-DetailRecord {
             $frDate = Get-DetailDateText $frResult.Text $frMetaItems
             $frMeta = $frMetaItems -join " | "
             $frSummary = Get-SummaryFromHtml $frResult.Text
+            $frAbout = Get-AboutFromHtml $frResult.Text
         }
         else {
             $frError = ($frenchUrl + " - " + $frResult.Error)
@@ -395,12 +491,16 @@ function Get-DetailRecord {
         Type = $type
         Mode = $mode
         Audience = $audience
+        Preview = $Preview
+        FrenchPreview = $FrenchPreview
         Summary = $summary
+        About = $about
         Meta = ($MetaItems -join " | ")
         FrenchTitle = $frTitle
         FrenchDate = $frDate
         FrenchMeta = $frMeta
         FrenchSummary = $frSummary
+        FrenchAbout = $frAbout
     }
 }
 
@@ -413,11 +513,15 @@ function Format-DetailRecord {
     $lines += "  DATE: " + $(if ($Record.DateText) { $Record.DateText } else { "(none shown)" })
     $lines += "  ENDS: " + $(if ($Record.EndLabel) { $Record.EndLabel + " [" + $Record.EndFlag + "]" } else { $Record.EndFlag })
     $lines += "  TYPE: " + $(if ($Record.Type) { $Record.Type } else { "(unclear)" }) + " | MODE: " + $(if ($Record.Mode) { $Record.Mode } else { "(unclear)" }) + " | AUDIENCE: " + $(if ($Record.Audience) { $Record.Audience } else { "(unclear)" })
-    $lines += "  SUMMARY: " + $(if ($Record.Summary) { $Record.Summary } else { "(no overview found)" })
+    $lines += "  CARD_PREVIEW: " + $(if ($Record.Preview) { $Record.Preview } else { "(not found - copy the blurb shown on the listing card)" })
+    $lines += "  FR_CARD_PREVIEW: " + $(if ($Record.FrenchPreview) { $Record.FrenchPreview } else { "(not found - copy the blurb shown on the listing card)" })
+    $lines += "  DETAIL_SUMMARY: " + $(if ($Record.Summary) { $Record.Summary } else { "(no overview found)" })
+    if ($Record.About) { $lines += "  DETAIL_ABOUT: " + $Record.About }
     $lines += "  FR_TITLE: " + $(if ($Record.FrenchTitle) { $Record.FrenchTitle } else { "(not found)" })
     $lines += "  FR_DATE: " + $(if ($Record.FrenchDate) { $Record.FrenchDate } else { "(none shown)" })
     $lines += "  FR_META: " + $(if ($Record.FrenchMeta) { $Record.FrenchMeta } else { "(not found)" })
-    $lines += "  FR_SUMMARY: " + $(if ($Record.FrenchSummary) { $Record.FrenchSummary } else { "(no overview found)" })
+    $lines += "  FR_DETAIL_SUMMARY: " + $(if ($Record.FrenchSummary) { $Record.FrenchSummary } else { "(no overview found)" })
+    if ($Record.FrenchAbout) { $lines += "  FR_DETAIL_ABOUT: " + $Record.FrenchAbout }
     return $lines
 }
 
@@ -505,7 +609,14 @@ $currentTraining = @{}
 $currentEvents = @{}
 $knownTraining = @{}
 $knownEvents = @{}
+$previewTraining = @{}
+$previewTrainingFr = @{}
+$previewEvents = @{}
+$previewEventsFr = @{}
 $failures = @()
+
+$browser = ""
+if (-not $SkipBrowser) { $browser = Find-Browser }
 
 $trainingPages = @(
     "https://atlasveterans.ca/community/training/",
@@ -520,8 +631,23 @@ foreach ($page in $trainingPages) {
         $failures += "$page - $($result.Error)"
         continue
     }
-    $links = Get-LinkMap $result.Text "training"
+    $html = $result.Text
+    $isFr = $page -match "/fr/"
+    $isListing = $page -match "/(community/training|fr/communaute/formation)/$"
+    $cards = Get-CardPreviews $html "training"
+    if ($cards.Count -eq 0 -and $browser -and $isListing) {
+        $rendered = Get-RenderedHtml $page $browser
+        if ($rendered) {
+            $html = $rendered
+            $cards = Get-CardPreviews $rendered "training"
+        }
+    }
+    $links = Get-LinkMap $html "training"
     foreach ($key in $links.Keys) { $currentTraining[$key] = $links[$key] }
+    foreach ($key in $cards.Keys) {
+        if ($isFr) { $previewTrainingFr[$key] = $cards[$key] }
+        else { $previewTraining[$key] = $cards[$key] }
+    }
 }
 
 $eventPages = @(
@@ -534,8 +660,15 @@ foreach ($page in $eventPages) {
         $failures += "$page - $($result.Error)"
         continue
     }
-    $links = Get-LinkMap $result.Text "events"
+    $html = $result.Text
+    $isFr = $page -match "/fr/"
+    $cards = Get-CardPreviews $html "events"
+    $links = Get-LinkMap $html "events"
     foreach ($key in $links.Keys) { $currentEvents[$key] = $links[$key] }
+    foreach ($key in $cards.Keys) {
+        if ($isFr) { $previewEventsFr[$key] = $cards[$key] }
+        else { $previewEvents[$key] = $cards[$key] }
+    }
 }
 
 $sitemaps = @(
@@ -594,10 +727,16 @@ foreach ($key in @($currentTraining.Keys | Sort-Object)) {
         continue
     }
     $missingTraining += "- $($currentTraining[$key]) - $key"
-    $record = Get-DetailRecord $key
+    $preview = ""
+    if ($previewTraining.ContainsKey($key)) { $preview = $previewTraining[$key] }
+    $record = Get-DetailRecord $key $preview
     if ($record.FetchError) {
         $failures += "Detail: $($record.FetchError)"
         continue
+    }
+    if ($record.FrenchUrl) {
+        $frKey = Normalize-Url $record.FrenchUrl
+        if ($previewTrainingFr.ContainsKey($frKey)) { $record.FrenchPreview = $previewTrainingFr[$frKey] }
     }
     if ($record.FrenchFetchError) {
         $failures += "French detail: $($record.FrenchFetchError)"
@@ -612,10 +751,16 @@ foreach ($key in @($currentEvents.Keys | Sort-Object)) {
         continue
     }
     $missingEvents += "- $($currentEvents[$key]) - $key"
-    $record = Get-DetailRecord $key
+    $preview = ""
+    if ($previewEvents.ContainsKey($key)) { $preview = $previewEvents[$key] }
+    $record = Get-DetailRecord $key $preview
     if ($record.FetchError) {
         $failures += "Detail: $($record.FetchError)"
         continue
+    }
+    if ($record.FrenchUrl) {
+        $frKey = Normalize-Url $record.FrenchUrl
+        if ($previewEventsFr.ContainsKey($frKey)) { $record.FrenchPreview = $previewEventsFr[$frKey] }
     }
     if ($record.FrenchFetchError) {
         $failures += "French detail: $($record.FrenchFetchError)"
@@ -669,6 +814,15 @@ Write-Output "Current Atlas training links: $($currentTraining.Count)"
 Write-Output "Current Atlas event links: $($currentEvents.Count)"
 Write-Output "Kiosk training entries: $($kioskTraining.Count)"
 Write-Output "Kiosk event entries: $($kioskEvents.Count)"
+if ($SkipBrowser) {
+    Write-Output "Card previews: plain HTML only (-SkipBrowser)"
+}
+elseif ($browser) {
+    Write-Output "Card previews: plain HTML, rendered with $browser when needed"
+}
+else {
+    Write-Output "Card previews: plain HTML only (no Chrome or Edge found)"
+}
 Write-Output ""
 
 Write-Bucket "Missing from kiosk - training (verify date, then add only valid ones)" $missingTraining

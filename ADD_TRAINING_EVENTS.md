@@ -36,8 +36,8 @@ Located at `const TRAINING_DATA = [` (search for it in `index.html`).
 | `titleFr` | string | Yes | French title |
 | `meta` | string | Yes | Short meta line (type · location · audience) |
 | `metaFr` | string | Yes | French meta |
-| `desc` | string | Yes | English description (template literal with backticks) |
-| `descFr` | string | Yes | French description |
+| `desc` | string | Yes | Listing card blurb copied word for word from the Atlas training page (template literal with backticks) |
+| `descFr` | string | Yes | Listing card blurb copied word for word from the French Atlas training page |
 | `url` | string | Yes | English URL on atlasveterans.ca |
 | `urlFr` | string | Yes | French URL on atlasveterans.ca |
 
@@ -91,8 +91,8 @@ Located at `const EVENTS_DATA = [` (search for it).
 | `titleFr` | string | Yes | French title |
 | `location` | string | Yes | Event location |
 | `locationFr` | string | Yes | French location |
-| `desc` | string | Yes | English description |
-| `descFr` | string | Yes | French description |
+| `desc` | string | Yes | Listing card blurb copied word for word from the Atlas event page |
+| `descFr` | string | Yes | Listing card blurb copied word for word from the French Atlas event page |
 | `url` | string | Yes | English URL |
 | `urlFr` | string | Yes | French URL |
 
@@ -113,7 +113,7 @@ Located at `const EVENTS_DATA = [` (search for it).
 1. Open `index.html`.
 2. Find `const TRAINING_DATA = [` or `const EVENTS_DATA = [`.
 3. Add a new object entry to the array (place it wherever you want it to appear — order in array = order on screen).
-4. Follow the field template above. Provide both EN and FR versions of every text field.
+4. Follow the field template above. Provide both EN and FR versions of every text field. Copy `desc` and `descFr` word for word from the Atlas page; do not paraphrase or shorten them.
 5. Save the file. No build step needed — changes are live on refresh.
 
 ---
