@@ -1,12 +1,56 @@
 ---
 name: update-events-training
-description: Use when the user asks to update, refresh, or sync the kiosk Events or Training tabs, says "update events training", or supplies atlasveterans.ca Events/Training listing URLs. Syncs EVENTS_DATA and TRAINING_DATA in index.html in English and French.
+description: Use when the user asks to update, refresh, sync, or check the kiosk Events or Training tabs, says "update events training", or supplies atlasveterans.ca Events/Training listing URLs. Produces a quick missing/stale snapshot and adds only missing items to EVENTS_DATA and TRAINING_DATA in index.html; never rewrites existing cards or page intro copy.
 ---
 
 # Update kiosk Events and Training
 
-Sync the kiosk's Events and Training tabs with the current Atlas Institute
-Events and Training pages, in both English and French.
+Answer one question: are the current atlasveterans.ca events and training
+items already in the kiosk? Add only the missing items. Report stale items.
+Do not rewrite anything that is already present.
+
+## Hard limits
+
+- Only the `TRAINING_DATA` and `EVENTS_DATA` arrays in `index.html` may be
+  edited.
+- Never edit page intro copy or any `TRANSLATIONS` keys, including
+  `trainingSub`, `trainingFreeNote`, `eventsSub`, or titles/labels.
+- Never edit an existing object. Do not change its title, dates, meta line,
+  description, URL, category, or order.
+- Do not create new descriptions for items already in the kiosk.
+- Treat an Atlas item as already present when either its canonical URL or its
+  normalized title matches an existing kiosk object, even if the saved URL is
+  an old slug. Skip it.
+- Never remove items automatically. Report removal candidates and wait for the
+  user to ask.
+- Do not add "Call for applications" notices as cards.
+- Preserve unrelated user changes in the working tree.
+
+## Quick snapshot first
+
+Run this before doing any research or editing:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".opencode/skills/update-events-training/snapshot.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File ".opencode/skills/update-events-training/snapshot.ps1" -VerifyUrls
+```
+
+The first command is the quick report. Add `-VerifyUrls` during verification to
+check every `url` and `urlFr` in both arrays. The script is read-only. It
+prints:
+
+- current Atlas training/event links found on the listing and archive pages
+- items missing from the kiosk, with EN/FR detail fields and expiry flags
+- kiosk items not found on the current Atlas pages, with keep/review classes
+- same-item/different-URL matches, which need no action by default
+- HTTP status for every saved URL when `-VerifyUrls` is supplied
+- source fetch failures
+
+Use the snapshot as the report. It fetches only missing-item detail pages and
+prints the fields needed to add them; do not open other Atlas detail pages.
+
+If both missing buckets are empty, or every missing item is marked `EXPIRED`,
+stop. Report the result and make no edits. Do not "improve" existing cards.
 
 ## Source pages
 
@@ -20,88 +64,103 @@ Training:
 - EN: https://atlasveterans.ca/community/training/
 - FR: https://atlasveterans.ca/fr/communaute/formation/
 
+Training archives:
+
+- https://atlasveterans.ca/?training_type=live-training
+- https://atlasveterans.ca/?training_type=self-paced-training
+- https://atlasveterans.ca/?training_type=learn-through-connection
+
+Sitemaps used only to distinguish archived items from truly missing items:
+
+- https://atlasveterans.ca/event-sitemap.xml
+- https://atlasveterans.ca/workshop-sitemap.xml
+
+The Training page's Ajax fallback may say "No upcoming workshops available"
+even when the catalog has items. The snapshot script uses the archives and
+sitemaps instead.
+
 ## Where the kiosk data lives
 
-- `index.html` -> `const TRAINING_DATA = [` (near line 2475)
-- `index.html` -> `const EVENTS_DATA = [` (near line 2622)
+- `index.html` -> `const TRAINING_DATA = [` (near line 2485)
+- `index.html` -> `const EVENTS_DATA = [` (near line 2632)
 - IDs and format labels are auto-generated immediately after the arrays:
   `TRAINING_DATA.forEach(...)` and `EVENTS_DATA.forEach(...)`. Do not add
-  `id`, `format`, or `formatFr` to the objects.
+  `id`, `format`, or `formatFr` to new objects.
 - Field documentation is in `ADD_TRAINING_EVENTS.md`.
 
-## Important: the public listing pages use Ajax Load More
+## How to read the snapshot
 
-The Training page's server-rendered fallback may say "No upcoming workshops
-available" even when the catalog contains current items. Do not treat that
-fallback as the source of truth.
+### Missing from kiosk
 
-Use these sources instead:
+These are candidates to add. The "Missing from kiosk - ... details" bucket
+already contains, for each candidate:
 
-1. The listing pages above for events and page copy.
-2. The training archives for the three catalog sections:
-   - https://atlasveterans.ca/?training_type=live-training
-   - https://atlasveterans.ca/?training_type=self-paced-training
-   - https://atlasveterans.ca/?training_type=learn-through-connection
-3. The sitemaps for discovery:
-   - https://atlasveterans.ca/event-sitemap.xml
-   - https://atlasveterans.ca/workshop-sitemap.xml
-4. Each item's detail page for the current title, date range, delivery mode,
-   audience, and summary.
+- canonical EN URL, French URL, EN/FR titles, dates, meta lines and summaries
+- `ENDS: yyyy-mm-dd [EXPIRED|ACTIVE|ONGOING|NO_DATE]`
+- `TYPE`, `MODE`, and `AUDIENCE`
 
-For every English detail page, find its French pair from the page head:
+Use these fields instead of re-opening the detail pages. The French URL comes
+from `<link rel="alternate" ... hreflang="fr">`; if that head link is absent,
+the script falls back to the on-page language-switcher anchor
+`<a ... hreflang="fr">`. Verify the URL before using it.
 
-```html
-<link rel="alternate" href="https://atlasveterans.ca/fr/..." hreflang="fr">
-```
+Append a new object only when the ENDS flag is `ACTIVE` or `ONGOING`, and only
+after checking any `NO_DATE` case manually. If every missing item is `EXPIRED`,
+report them and stop with no edits. Do not reorder existing objects.
 
-Use the canonical URL from the detail page, not an old slug.
+### In kiosk but not on current Atlas pages
 
-## Selection rules
+This is a removal-review bucket only. The snapshot adds a bracketed class:
 
-- Include upcoming and ongoing items.
-- Remove items whose end date is in the past.
-- Keep the existing categories:
+- `KEEP (self-paced)`, `KEEP (ongoing)`, `KEEP (community of practice)`, and
+  `KEEP (connection)` are keepers by default; do not inspect or remove them.
+- `REVIEW (expired yyyy-mm-dd)` is the only removal candidate.
+- `REVIEW (ends yyyy-mm-dd)` and `REVIEW (date not parsed)` need manual review.
+- If the URL is in an Atlas sitemap, label it as archived/not current.
+- If it is not in the sitemap either, label it as not found on Atlas.
+- Do not remove anything unless the user explicitly asks after seeing the report.
+
+### Same item, different URL
+
+This means the title matched but the URL did not. Do nothing by default. Do
+not "fix" old slugs unless the user explicitly asks.
+
+## Adding only missing items
+
+- Append new objects at the end of the relevant array.
+- Keep the existing object shape and field order.
+- Use the existing categories:
   - `live` = Live training
   - `self` = Self-paced training
   - `connect` = Learn through connection
-  - Use an array (for example `['live', 'self']`) when an item belongs to more
-    than one section.
-- Include ongoing/self-paced/community-of-practice items even though they have
-  no fixed date.
-- Do not add "Call for applications" notices as training cards unless the user
-  explicitly asks for them.
-- Keep card text concise (1-2 sentences), not the full webpage copy.
-- Keep both languages complete. Every object must have its `*Fr` counterpart.
+  - Use an array such as `['live', 'self']` when more than one applies.
+- Include ongoing/self-paced/community-of-practice items even without a fixed
+  date.
+- Keep both languages complete. Every new object needs `titleFr`, `metaFr`,
+  `descFr`, and `urlFr`.
+- Keep summaries concise (1-2 sentences), not full webpage copy.
 
-## Step-by-step workflow
+## Verification
 
-1. Read `ADD_TRAINING_EVENTS.md` and locate the two arrays in `index.html`.
-2. Fetch the four source pages. Extract:
-   - page intro copy
-   - upcoming events
-   - event card descriptions
-3. Enumerate training items from the three `?training_type=` archives and the
-   workshop sitemap.
-4. For each candidate item:
-   - Open its English detail page.
-   - Record title, date range, mode, audience, concise summary, canonical URL.
-   - Open its French pair from the `hreflang="fr"` link and record the French
-     title, date, meta line, summary, and URL.
-   - Skip items whose end date has passed.
-5. Replace the contents of `TRAINING_DATA` and `EVENTS_DATA`, preserving the
-   existing object shape and array ordering.
-   - Order live dated items by date first, then ongoing items.
-6. Check whether the page intro copy changed. If it did, update the matching
-   keys in `TRANSLATIONS.en` / `TRANSLATIONS.fr`:
-   - `trainingFreeNote`
-   - `eventsSub`
-7. Verify:
-   - every object has `titleFr`, `descFr`, `urlFr`, and `metaFr`
-   - every URL returns HTTP 200
-   - no past dated items remain
-   - `git diff -- index.html` shows only intended data/copy changes
-8. Open `index.html` in a browser, switch EN -> FR and back, and check both
-   tabs render.
+After any additions:
+
+```powershell
+git diff -- index.html
+```
+
+The diff must show only newly appended objects in `TRAINING_DATA` and/or
+`EVENTS_DATA`. If it shows intro copy, translation keys, existing objects,
+layout, render logic, or email code, undo those changes.
+
+Run the snapshot with `-VerifyUrls` to check every saved URL at once.
+
+Also confirm:
+
+- no past dated items were added
+- no "Call for applications" notices were added
+- every new object has all `*Fr` counterparts
+- every URL in `url` and `urlFr` returns HTTP 200
+- both tabs still render in EN and FR
 
 ## Object templates
 
@@ -158,5 +217,5 @@ Events:
 - Use backticks for descriptions containing apostrophes, accents, or quotes.
 - Escape single-quoted French titles that contain an apostrophe by switching
   the delimiter to double quotes, as the existing array does.
-- Do not edit the render functions, selection logic, email sending, or layout
-  unless the user asks for it.
+- `snapshot.ps1` is intentionally ASCII-only so it parses under Windows
+  PowerShell 5.1.
