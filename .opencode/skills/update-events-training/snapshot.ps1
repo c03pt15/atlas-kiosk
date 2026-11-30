@@ -1,7 +1,7 @@
 param(
     [string]$KioskPath = "index.html",
     [switch]$VerifyUrls,
-    [switch]$SkipBrowser
+    [switch]$RenderPreviews
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -616,7 +616,7 @@ $previewEventsFr = @{}
 $failures = @()
 
 $browser = ""
-if (-not $SkipBrowser) { $browser = Find-Browser }
+if ($RenderPreviews) { $browser = Find-Browser }
 
 $trainingPages = @(
     "https://atlasveterans.ca/community/training/",
@@ -814,8 +814,8 @@ Write-Output "Current Atlas training links: $($currentTraining.Count)"
 Write-Output "Current Atlas event links: $($currentEvents.Count)"
 Write-Output "Kiosk training entries: $($kioskTraining.Count)"
 Write-Output "Kiosk event entries: $($kioskEvents.Count)"
-if ($SkipBrowser) {
-    Write-Output "Card previews: plain HTML only (-SkipBrowser)"
+if (-not $RenderPreviews) {
+    Write-Output "Card previews: plain HTML only (use -RenderPreviews for blurbs)"
 }
 elseif ($browser) {
     Write-Output "Card previews: plain HTML, rendered with $browser when needed"

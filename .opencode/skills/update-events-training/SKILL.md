@@ -33,7 +33,13 @@ Do not rewrite anything that is already present.
 Run this before doing any research or editing:
 
 ```powershell
+# Fast routine check (a few seconds; no card blurbs):
 powershell -NoProfile -ExecutionPolicy Bypass -File ".opencode/skills/update-events-training/snapshot.ps1"
+
+# Full run when adding items (renders the Ajax training listing for blurbs):
+powershell -NoProfile -ExecutionPolicy Bypass -File ".opencode/skills/update-events-training/snapshot.ps1" -RenderPreviews
+
+# URL verification:
 powershell -NoProfile -ExecutionPolicy Bypass -File ".opencode/skills/update-events-training/snapshot.ps1" -VerifyUrls
 ```
 
@@ -50,8 +56,11 @@ prints:
 
 The training listing loads its cards with Ajax, so the script briefly renders
 that page with a local Chrome or Edge (whichever it finds) to read the card
-blurbs. If no browser is found, or if you pass `-SkipBrowser`, it prints the
-detail-page fields only and marks `CARD_PREVIEW` as not found.
+blurbs. By default the script skips rendering (fast, a few seconds) and marks
+`CARD_PREVIEW` as not found. Pass `-RenderPreviews` when you need the exact
+listing-card blurbs (for example, before adding a new item); it briefly renders
+that page with a local Chrome or Edge. If no browser is found, it prints the
+detail-page fields only.
 
 Use the snapshot as the report. It fetches only missing-item detail pages and
 prints the fields needed to add them; do not open other Atlas detail pages.
